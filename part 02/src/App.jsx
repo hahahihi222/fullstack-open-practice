@@ -1,79 +1,85 @@
-import { useState, useEffect } from "react";
-import Note from "./components/Note";
-import noteServices from "./services/notes";
-import Notification from "./components/Notification";
+import { useState, useEffect } from 'react'
+import Footer from './components/Footer'
+import Note from './components/Note'
+import Notification from './components/Notification'
+import noteService from './services/notes'
 
-const App = (props) => {
-  const [notes, setNotes] = useState([]);
-  const [newNote, setNewNote] = useState("");
-  const [showAll, setShowAll] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("some error happened...");
+const App = () => {
+  const [notes, setNotes] = useState([])
+  const [newNote, setNewNote] = useState('')
+  const [showAll, setShowAll] = useState(true)
+  const [errorMessage, setErrorMessage] = useState(null)
 
-  const hook = () => {
-    noteServices.getAll().then((initialNotes) => setNotes(initialNotes));
-  };
+  useEffect(() => {
+    noteService.getAll().then(initialNotes => {
+      setNotes(initialNotes)
+    })
+  }, [])
 
-  useEffect(hook, []);
-
-  const handleNoteChange = (e) => {
-    setNewNote(e.target.value);
-  };
-
-  const addNote = (event) => {
-    event.preventDefault();
+  const addNote = event => {
+    event.preventDefault()
     const noteObject = {
       content: newNote,
-      important: Math.random() < 0.5,
-      id: String(notes.length + 1),
-    };
-    noteServices.create(noteObject).then((newNote) => {
-      setNotes((prev) => prev.concat(newNote));
-      setNewNote("");
-    });
-  };
+      important: Math.random() > 0.5
+    }
 
-  const notesToShow = showAll
-    ? notes
-    : notes.filter((note) => note.important === true);
+    noteService.create(noteObject).then(returnedNote => {
+      setNotes(notes.concat(returnedNote))
+      setNewNote('')
+    })
+  }
 
-  const toggleImportant = (id) => {
-    const note = notes.find((n) => n.id === id);
-    const changeNote = { ...note, important: !note.important };
-    noteServices
-      .update(id, changeNote)
-      .then((returnedNote) => {
-        setNotes(notes.map((item) => (item.id === id ? returnedNote : item)));
+  const toggleImportanceOf = id => {
+    const note = notes.find(n => n.id === id)
+    const changedNote = { ...note, important: !note.important }
+
+    noteService
+      .update(id, changedNote)
+      .then(returnedNote => {
+        setNotes(notes.map(note => (note.id !== id ? note : returnedNote)))
       })
-      .catch((err) => {
+      .catch(error => {
         setErrorMessage(
-          `Note '${note.content}' was already removed from server`,
-        );
+          `Note '${note.content}' was already removed from server`
+        )
         setTimeout(() => {
-          setErrorMessage(null);
-        }, 5000);
-        setNotes(notes.filter((n) => n.id !== id));
-      });
-  };
+          setErrorMessage(null)
+        }, 5000)
+        setNotes(notes.filter(n => n.id !== id))
+      })
+  }
+
+  const handleNoteChange = event => {
+    setNewNote(event.target.value)
+  }
+
+  const notesToShow = showAll ? notes : notes.filter(note => note.important)
+
   return (
     <div>
       <h1>Notes</h1>
       <Notification message={errorMessage} />
+      <div>
+        <button onClick={() => setShowAll(!showAll)}>
+          show {showAll ? 'important' : 'all'}
+        </button>
+      </div>
       <ul>
-        {notesToShow.map((note) => (
+        {notesToShow.map(note => (
           <Note
             key={note.id}
             note={note}
-            toggleImportant={() => toggleImportant(note.id)}
+            toggleImportance={() => toggleImportanceOf(note.id)}
           />
         ))}
       </ul>
       <form onSubmit={addNote}>
-        <input type="text" value={newNote} onChange={handleNoteChange} />
-        <button>Save</button>
+        <input value={newNote} onChange={handleNoteChange} />
+        <button type="submit">save</button>
       </form>
-      <button onClick={() => setShowAll(false)}>Filter</button>
+      <Footer />
     </div>
-  );
-};
+  )
+}
 
-export default App;
+export default App
